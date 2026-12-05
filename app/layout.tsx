@@ -73,9 +73,6 @@ export const metadata: Metadata = {
       "Hide encrypted text or files inside PNG pixels with optional AES-256-GCM protection. Runs entirely in your browser.",
     images: ["/opengraph-image"],
   },
-  icons: {
-    icon: [{ url: "/icon.png", type: "image/svg+xml" }],
-  },
 };
 
 export const viewport: Viewport = {
