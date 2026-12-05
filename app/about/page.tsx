@@ -21,31 +21,31 @@ import iconWebp from "@/app/icon.png";
 
 export const metadata: Metadata = {
   title: "About",
-  description:
-    "Discover how PryKrypt hides messages and files inside PNG images using privacy-first steganography and optional encryption.",
+description:
+  "Learn how PryKrypt hides private messages inside PNG and JPEG images with optional password protection and local processing.",
   alternates: { canonical: "/about" },
 };
 
 const VALUES = [
   {
     icon: ShieldCheck,
-    title: "100% Local Processing",
-    body: "Images, messages, files and passwords are processed directly in your browser. Nothing is uploaded to a server.",
+    title: "Private by design",
+    body: "Your images, messages and passwords are processed directly in your browser. Your content is never uploaded to a PryKrypt backend.",
   },
   {
     icon: Lock,
-    title: "Strong Encryption",
-    body: "Optional password protection uses AES-256-GCM to encrypt your secret before embedding it.",
+    title: "Optional password protection",
+    body: "Add a password to protect your hidden message. Only someone with the correct password can unlock it.",
   },
   {
     icon: Sparkles,
-    title: "Invisible to the Eye",
-    body: "Your secret is embedded in the least-significant bits of image pixels without visibly changing the image.",
+    title: "Hidden in ordinary images",
+    body: "Your private message is embedded inside an ordinary-looking PNG or JPEG image.",
   },
   {
     icon: CheckCircle2,
-    title: "Automatic Verification",
-    body: "Every generated PNG is decoded again in memory to verify that the embedded data survives.",
+    title: "Verified before download",
+    body: "PryKrypt checks the generated image to confirm that your hidden message can be recovered.",
   },
 ];
 
@@ -53,47 +53,48 @@ const STEPS = [
   {
     icon: Upload,
     title: "Choose an image",
-    body: "Select a PNG image to use as the cover for your hidden message or file.",
+    body: "Select a PNG or JPEG image to use as the cover for your hidden message.",
   },
   {
     icon: KeyRound,
-    title: "Add your secret",
-    body: "Enter a message or attach a file. Add a password if you want encryption.",
+    title: "Write your message",
+    body: "Enter the message you want to hide. Add an optional password for extra privacy.",
   },
   {
     icon: Download,
-    title: "Export securely",
-    body: "Download your PNG with the hidden payload embedded inside.",
+    title: "Download your image",
+    body: "Save the generated image containing your hidden message.",
   },
   {
     icon: ScanSearch,
-    title: "Extract your secret",
-    body: "Upload the generated PNG, enter your password if required, and recover your data.",
+    title: "Reveal your message",
+    body: "Open the downloaded image in PryKrypt and enter your password if one was used.",
   },
 ];
 
 const LIMITS = [
   {
     icon: ImageIcon,
-    title: "Lossless vs lossy covers",
-    body: "PNG, BMP, GIF and lossless WebP covers use LSB embedding — the payload survives lossless round-trips. JPEG covers use DCT embedding and survive only moderate recompression.",
+    title: "Keep the original image",
+    body: "Editing, resizing, cropping or converting an image may damage or remove its hidden message.",
   },
   {
     icon: Share2,
-    title: "PNG output must stay PNG",
-    body: "Do not convert PNG output to JPEG. Attach it as a document, or zip it, so the bytes arrive unchanged.",
+    title: "Share as a file",
+    body: "Some messaging apps compress images shared as photos. Send the original downloaded image as a document or file.",
   },
   {
     icon: Download,
     title: "Download before extracting",
-    body: "The recipient must download the file — chat previews are recompressed and no longer contain the payload.",
+    body: "The recipient should download the original image before opening it in PryKrypt. Avoid using compressed previews.",
   },
   {
     icon: Lock,
     title: "No password recovery",
-    body: "There is no back door. If the password is lost, the payload is unrecoverable.",
+    body: "There is no password recovery option. If you lose your password, the protected message cannot be unlocked.",
   },
 ];
+
 export default function AboutPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-20 pb-10">
@@ -127,10 +128,11 @@ export default function AboutPage() {
               </span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
-              PryKrypt lets you hide messages and files inside ordinary PNG images.
-              The image looks unchanged, while your private data stays hidden within it.
-            </p>
+<p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
+  PryKrypt lets you hide private messages inside ordinary PNG and JPEG
+  images. Your image looks like a regular picture while your message
+  stays hidden inside it.
+</p>
 
             <p className="mx-auto mt-5 max-w-xl text-xs leading-6 text-slate-500">
               The name combines{" "}
@@ -304,15 +306,13 @@ export default function AboutPage() {
               </p>
             </div>
 
-<div>
-  <h3 className="text-sm font-bold text-slate-200">JPEG covers</h3>
-  <p className="mt-1.5">
-    When the cover is a JPEG, the payload is embedded into quantized DCT coefficients instead
-    of pixel LSBs. This survives moderate recompression but has much lower capacity (typically
-    under a few hundred bytes) and supports text messages only. The same 14-byte PRYKRYPT
-    container header is used, so the extraction path is identical.
-  </p>
-</div>
+<p className="mt-1.5">
+  When the cover is a JPEG, the message is embedded into quantized DCT coefficients
+  instead of pixel LSBs. JPEG supports text messages only. Its capacity depends on
+  the image and its compression settings. Editing or recompressing the image may
+  damage or remove the hidden message. Both PNG and JPEG use the same 14-byte
+  PRYKRYPT container header, but their embedding and extraction methods are different.
+</p>
 
             <div>
               <h3 className="font-bold text-slate-200">Container format</h3>

@@ -29,11 +29,11 @@ export default function PrivacyPage() {
         <section className="card p-6">
           <h2 className="text-lg font-bold text-white">1. Data handling</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
-            <li>
-              <strong className="text-slate-200">No uploads.</strong> Images, secret messages, secret
-              files, passwords and generated PNGs are processed entirely in your browser using the
-              Canvas API and the Web Crypto API.
-            </li>
+<li>
+  <strong className="text-slate-200">No uploads.</strong> Images, secret messages and
+  passwords are processed entirely in your browser. Your content is never uploaded to
+  a PryKrypt backend.
+</li>
             <li>
               <strong className="text-slate-200">No persistence.</strong> PryKrypt never writes
               secrets or passwords to <code className="mono">localStorage</code>,{" "}
@@ -44,11 +44,10 @@ export default function PrivacyPage() {
               <strong className="text-slate-200">No analytics.</strong> No tracking scripts, no
               third-party beacons, no fingerprinting.
             </li>
-            <li>
-              <strong className="text-slate-200">No server.</strong> The application is a static
-              Next.js build. There is no backend, no database and no API for your data to travel
-              through.
-            </li>
+<li>
+  <strong className="text-slate-200">No server-side processing.</strong> PryKrypt does
+  not use a backend or database to process or store your images, messages or passwords.
+</li>
           </ul>
         </section>
       </Reveal>
@@ -95,10 +94,10 @@ export default function PrivacyPage() {
               Without a password the hidden payload is not encrypted — it is obfuscated by
               steganography only, and can be recovered by anyone who suspects the technique.
             </li>
-            <li>
-              Recompressing, resizing or converting the generated PNG to JPEG destroys the payload.
-              PryKrypt cannot recover data from images that have been edited.
-            </li>
+<li>
+  Editing, resizing, cropping, converting or recompressing an image may damage or
+  permanently remove its hidden message. Always keep and share the original downloaded image.
+</li>
             <li>
               Browser bugs, extensions with page access, or compromised devices can undermine any
               client-side tool. Use a trusted browser on a trusted machine.
@@ -111,34 +110,38 @@ export default function PrivacyPage() {
   <section className="card p-6">
     <h2 className="text-lg font-bold text-white">5. Sharing PryKrypt images</h2>
     <p className="mt-3 text-sm leading-relaxed text-slate-400">
-      PryKrypt supports two payload transports depending on the cover image format:
+      PryKrypt supports two image formats:
     </p>
-    <ul className="mt-3 space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
+
+    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
       <li>
-        <strong className="text-slate-200">PNG covers → LSB embedding.</strong> The output is a
-        lossless PNG. Converting it to JPEG, resizing, cropping, or sharing it as a photo in a chat
-        app recompresses the image and destroys the payload. Always attach PNG output as a document,
-        or zip it before sending.
+        <strong className="text-slate-200">PNG images.</strong> Keep the generated PNG
+        unchanged. Converting, resizing, cropping or recompressing it may destroy the
+        hidden message.
       </li>
       <li>
-        <strong className="text-slate-200">JPEG covers → DCT embedding.</strong> The output is a
-        JPEG that survives moderate recompression, but not resizing or low-quality re-encoding. It
-        carries only short text messages. Document sharing is still the most reliable way to
-        deliver it.
+        <strong className="text-slate-200">JPEG images.</strong> Hidden messages are
+        embedded using a method designed for JPEG images. JPEG supports text messages
+        only. Editing or recompressing the image may still damage or remove the message.
       </li>
       <li>
-        <strong className="text-slate-200">The recipient must download the file</strong> before
-        opening it in PryKrypt — chat apps display a recompressed preview that no longer contains
-        the payload.
+        <strong className="text-slate-200">Share the original file.</strong> Send the
+        downloaded image as a document or file whenever possible. Some messaging apps
+        compress images shared as photos.
+      </li>
+      <li>
+        <strong className="text-slate-200">Download before extracting.</strong> The
+        recipient should download the original image before opening it in PryKrypt.
+        Compressed previews may not contain the hidden message.
       </li>
     </ul>
+
     <p className="mt-3 text-sm leading-relaxed text-slate-400">
-      Both modes keep all processing local. Neither transmission path is guaranteed — lossy
-      compression in any form can permanently destroy a payload, and no tool can reverse it.
+      Both formats are processed locally. No sharing method can guarantee that the
+      hidden message will survive image modification or compression.
     </p>
   </section>
 </Reveal>
-
 
       <Reveal>
         <section className="card p-6">

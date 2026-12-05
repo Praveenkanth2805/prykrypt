@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -14,46 +15,46 @@ import Reveal from "@/components/Reveal";
 const FEATURES = [
   {
     icon: Lock,
-    title: "AES-256-GCM encryption",
-    body: "Optional password protection uses the Web Crypto API with PBKDF2-SHA256 key derivation (210 000 iterations) and a fresh random salt and IV per image.",
+    title: "Password protection",
+    body: "Add an optional password to keep your hidden message private. Only someone with the correct password can reveal it.",
   },
   {
     icon: Layers,
-    title: "LSB steganography",
-    body: "Payload bits replace the least-significant bits of the RGB channels. Invisible to the human eye, perfectly lossless when written to PNG.",
+    title: "Works with PNG and JPEG",
+    body: "Hide messages inside PNG or JPEG images while keeping the image looking just like an ordinary picture.",
   },
   {
     icon: ShieldCheck,
-    title: "Zero uploads",
-    body: "Image decoding, encoding and encryption all happen on your device. No server, no database, no telemetry, no accounts.",
+    title: "Your privacy matters",
+    body: "Everything happens directly on your device. No uploads, accounts, or personal data collection.",
   },
   {
     icon: CheckCircle2,
-    title: "Verified output",
-    body: "Every generated PNG is decoded again in memory to confirm the payload survives the round trip before the download is offered.",
+    title: "Checked before download",
+    body: "PryKrypt checks the generated image to make sure your hidden message can be recovered before offering the download.",
   },
 ];
 
 const STEPS = [
   {
     icon: Upload,
-    title: "Select a cover image",
-    body: "Upload any PNG. Larger images hold more secret data — a 1920×1080 PNG carries roughly 760 KB.",
+    title: "Choose an image",
+    body: "Select a PNG or JPEG image to use as the cover for your hidden message.",
   },
   {
     icon: Lock,
-    title: "Add your payload",
-    body: "Enter a message or attach a file, then set a password to encrypt the payload with AES-256-GCM.",
+    title: "Write your message",
+    body: "Enter the message you want to hide. Add a password if you want extra privacy.",
   },
   {
     icon: Download,
-    title: "Download the stego-PNG",
-    body: "The output is a lossless PNG that looks identical to the original but carries the encrypted payload inside its pixels.",
+    title: "Download your image",
+    body: "Save the generated image. It looks like an ordinary picture but contains your hidden message.",
   },
   {
     icon: ScanSearch,
-    title: "Extract on demand",
-    body: "Open the PNG in PryKrypt, unlock it with your password, and recover the text or file — all locally.",
+    title: "Reveal your message",
+    body: "Open the same image in PryKrypt and enter your password if one was used.",
   },
 ];
 
@@ -64,7 +65,7 @@ export default function HomePage() {
         <section className="pt-6 text-center sm:pt-12">
           <span className="inline-flex items-center gap-2 rounded-full border border-pry-500/30 bg-pry-500/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-pry-200">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Client-side · no uploads · no accounts
+            Private · No uploads · No accounts
           </span>
 
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">
@@ -75,9 +76,9 @@ export default function HomePage() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-400 sm:text-lg">
-            PryKrypt is a privacy-first image steganography tool. It embeds text or files inside
-            ordinary PNG images — encrypted with AES-256-GCM when you supply a password — without
-            ever sending data to a server.
+            PryKrypt lets you hide private messages inside ordinary PNG and JPEG images.
+            Add an optional password, download your image, and reveal your message whenever
+            you need it — all without sending your data to a server.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -110,6 +111,7 @@ export default function HomePage() {
           <h2 className="text-center text-xs font-bold uppercase tracking-[0.25em] text-pry-300">
             How it works
           </h2>
+
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(({ icon: Icon, title, body }) => (
               <div key={title} className="card h-full p-5">
@@ -121,24 +123,30 @@ export default function HomePage() {
               </div>
             ))}
           </div>
+
+          <p className="mx-auto mt-5 max-w-2xl text-center text-xs leading-relaxed text-slate-500">
+            Keep the downloaded image unchanged. Editing, resizing, or recompressing it may
+            damage the hidden message.
+          </p>
         </section>
       </Reveal>
 
       <Reveal>
         <section className="card p-6 text-center sm:p-10">
           <h2 className="text-xl font-bold text-white sm:text-2xl">
-            Private steganography, straight from your browser
+            Your messages. Your images. Your privacy.
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
-            No account required. No data leaves your device. Open the encoder, choose an image and a
-            secret, and download a PNG that carries it.
+            No account required. No uploads. Just choose an image, hide your message,
+            and keep it private.
           </p>
+
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href="/hide" className="btn-primary">
-              Open the encoder
+              Get Started
             </Link>
             <Link href="/about" className="btn-ghost">
-              Technical overview
+              Learn More
             </Link>
           </div>
         </section>
