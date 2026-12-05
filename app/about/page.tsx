@@ -121,12 +121,12 @@ export default function AboutPage() {
               Privacy by design
             </span>
 
-            <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Your secrets.
-              <span className="block bg-gradient-to-r from-pry-300 to-violet-400 bg-clip-text text-transparent">
-                Hidden in plain sight.
-              </span>
-            </h1>
+<h1 className="mx-auto mt-6 max-w-3xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
+  Your Secrets,
+  <span className="block bg-gradient-to-r from-pry-300 to-violet-400 bg-clip-text text-transparent">
+    Hidden in Pixels.
+  </span>
+</h1>
 
 <p className="mx-auto mt-6 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
   PryKrypt lets you hide private messages inside ordinary PNG and JPEG
