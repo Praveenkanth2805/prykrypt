@@ -5,7 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Download,
-  FileWarning,
+  Image as ImageIcon,
   KeyRound,
   Lock,
   ScanSearch,
@@ -74,27 +74,26 @@ const STEPS = [
 
 const LIMITS = [
   {
-    icon: FileWarning,
-    title: "PNG format only",
-    body: "Resizing, cropping, converting to JPEG or editing the image can destroy hidden data.",
+    icon: ImageIcon,
+    title: "Lossless vs lossy covers",
+    body: "PNG, BMP, GIF and lossless WebP covers use LSB embedding — the payload survives lossless round-trips. JPEG covers use DCT embedding and survive only moderate recompression.",
   },
   {
     icon: Share2,
-    title: "Share as a file",
-    body: "Messaging apps may recompress photos. Send the PNG as a document or ZIP archive.",
+    title: "PNG output must stay PNG",
+    body: "Do not convert PNG output to JPEG. Attach it as a document, or zip it, so the bytes arrive unchanged.",
   },
   {
     icon: Download,
     title: "Download before extracting",
-    body: "Recipients must download the original PNG instead of using compressed chat previews.",
+    body: "The recipient must download the file — chat previews are recompressed and no longer contain the payload.",
   },
   {
     icon: Lock,
     title: "No password recovery",
-    body: "Lost passwords cannot be recovered. Keep your password somewhere safe.",
+    body: "There is no back door. If the password is lost, the payload is unrecoverable.",
   },
 ];
-
 export default function AboutPage() {
   return (
     <main className="mx-auto max-w-5xl space-y-20 pb-10">
@@ -304,6 +303,16 @@ export default function AboutPage() {
                 The result is exported as a lossless PNG.
               </p>
             </div>
+
+<div>
+  <h3 className="text-sm font-bold text-slate-200">JPEG covers</h3>
+  <p className="mt-1.5">
+    When the cover is a JPEG, the payload is embedded into quantized DCT coefficients instead
+    of pixel LSBs. This survives moderate recompression but has much lower capacity (typically
+    under a few hundred bytes) and supports text messages only. The same 14-byte PRYKRYPT
+    container header is used, so the extraction path is identical.
+  </p>
+</div>
 
             <div>
               <h3 className="font-bold text-slate-200">Container format</h3>

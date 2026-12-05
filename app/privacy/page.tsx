@@ -107,40 +107,38 @@ export default function PrivacyPage() {
         </section>
       </Reveal>
 
-      <Reveal>
+<Reveal>
   <section className="card p-6">
     <h2 className="text-lg font-bold text-white">5. Sharing PryKrypt images</h2>
     <p className="mt-3 text-sm leading-relaxed text-slate-400">
-      PryKrypt relies on lossless PNG data. Many chat and social apps automatically recompress
-      photos to JPEG when you send them as images, which permanently destroys the hidden payload.
-      To transfer a PryKrypt image safely:
+      PryKrypt supports two payload transports depending on the cover image format:
     </p>
-    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
+    <ul className="mt-3 space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
       <li>
-        <strong className="text-slate-200">Attach it as a document</strong>, not as a photo. Use
-        your app&apos;s paperclip / file-attach option rather than the image picker.
+        <strong className="text-slate-200">PNG covers → LSB embedding.</strong> The output is a
+        lossless PNG. Converting it to JPEG, resizing, cropping, or sharing it as a photo in a chat
+        app recompresses the image and destroys the payload. Always attach PNG output as a document,
+        or zip it before sending.
       </li>
       <li>
-        <strong className="text-slate-200">Use a channel that does not recompress:</strong> email
-        attachment, Google Drive, AirDrop, or a file-sharing service.
-      </li>
-      <li>
-        <strong className="text-slate-200">Zip the PNG</strong> before sending if the app insists
-        on treating images as photos. A ZIP file is delivered unchanged.
+        <strong className="text-slate-200">JPEG covers → DCT embedding.</strong> The output is a
+        JPEG that survives moderate recompression, but not resizing or low-quality re-encoding. It
+        carries only short text messages. Document sharing is still the most reliable way to
+        deliver it.
       </li>
       <li>
         <strong className="text-slate-200">The recipient must download the file</strong> before
-        opening it in PryKrypt. Chat apps preview images using a recompressed thumbnail, which no
-        longer contains the payload.
+        opening it in PryKrypt — chat apps display a recompressed preview that no longer contains
+        the payload.
       </li>
     </ul>
     <p className="mt-3 text-sm leading-relaxed text-slate-400">
-      If a PryKrypt image is ever converted to JPEG, resized, cropped, or edited in any way, the
-      payload is gone and cannot be recovered. There is no way for PryKrypt to reverse that
-      damage — this is a property of lossy image compression, not a limitation of the tool.
+      Both modes keep all processing local. Neither transmission path is guaranteed — lossy
+      compression in any form can permanently destroy a payload, and no tool can reverse it.
     </p>
   </section>
 </Reveal>
+
 
       <Reveal>
         <section className="card p-6">

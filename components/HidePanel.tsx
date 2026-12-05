@@ -1,11 +1,12 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Download,
-  ImagePlus,
   Info,
   KeyRound,
+  Layers,
   Lock,
   RefreshCw,
   Share2,
@@ -29,10 +30,8 @@ import {
   readImageForEncoding,
 } from "@/lib/image";
 import { embedBytes, extractContainer, getCapacityBytes } from "@/lib/stego";
-
-const MAX_SECRET_FILE_BYTES = 32 * 1024 * 1024;
-
-type Mode = "text" | "file";
+import { planEncode, type EncodePlan } from "@/lib/format-detect";
+import { embedInJpeg, extractFromJpeg, probeJpegCapacity } from "@/lib/jpeg-stego";
 
 interface EncodeResult {
   url: string;
@@ -42,6 +41,7 @@ interface EncodeResult {
   height: number;
   verified: boolean;
   encrypted: boolean;
+  outputExtension: string;
 }
 
 export default function HidePanel() {
@@ -49,43 +49,39 @@ export default function HidePanel() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageName, setImageName] = useState("");
   const [hadTransparency, setHadTransparency] = useState(false);
-  const [mode, setMode] = useState<Mode>("text");
   const [message, setMessage] = useState("");
-  const [secretFile, setSecretFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EncodeResult | null>(null);
 
+  const [plan, setPlan] = useState<EncodePlan | null>(null);
+  const [coverBytes, setCoverBytes] = useState<Uint8Array | null>(null);
+  const [jpegCapacity, setJpegCapacity] = useState(0);
+
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
   const [shareSupported, setShareSupported] = useState(false);
 
-  /* Feature-detect file sharing once on mount. */
   useEffect(() => {
     if (typeof navigator === "undefined") return;
-    if (typeof navigator.canShare !== "function" || typeof navigator.share !== "function") {
-      return;
-    }
+    if (typeof navigator.canShare !== "function" || typeof navigator.share !== "function") return;
+
     try {
       const probe = new File([new Uint8Array([0])], "probe.png", { type: "image/png" });
       setShareSupported(navigator.canShare({ files: [probe] }));
     } catch {
-      /* older browsers can throw — treat as unsupported */
+      /* unsupported — leave as false */
     }
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (imagePreview) URL.revokeObjectURL(imagePreview);
-    };
+  useEffect(() => () => {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
   }, [imagePreview]);
 
-  useEffect(() => {
-    return () => {
-      if (result) URL.revokeObjectURL(result.url);
-    };
+  useEffect(() => () => {
+    if (result) URL.revokeObjectURL(result.url);
   }, [result]);
 
   const handleImage = useCallback(async (file: File) => {
@@ -95,12 +91,15 @@ export default function HidePanel() {
     setShareError(null);
 
     if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file. PNG is strongly recommended.");
+      setError("Please choose an image file. PNG or JPEG.");
       return;
     }
 
     try {
       const previewUrl = URL.createObjectURL(file);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const detected = planEncode(bytes);
+
       const loaded = await readImageForEncoding(file);
 
       if (loaded.data.width * loaded.data.height > MAX_PIXELS) {
@@ -115,61 +114,66 @@ export default function HidePanel() {
       setImagePreview(previewUrl);
       setImageName(file.name);
       setHadTransparency(loaded.hadTransparency);
+      setCoverBytes(bytes);
+      setPlan(detected);
+
+      if (detected.method === "dct") {
+        try {
+          setJpegCapacity(await probeJpegCapacity(bytes));
+        } catch {
+          setJpegCapacity(0);
+        }
+      } else {
+        setJpegCapacity(0);
+      }
     } catch (cause) {
       setError(toMessage(cause, "Could not read this image."));
     }
   }, []);
 
-  const capacityBytes = useMemo(
-    () => (imageData ? getCapacityBytes(imageData.width, imageData.height) : 0),
-    [imageData],
-  );
+  const capacityBytes = useMemo(() => {
+    if (!imageData) return 0;
+    if (plan?.method === "dct") return jpegCapacity;
+    return getCapacityBytes(imageData.width, imageData.height);
+  }, [imageData, plan, jpegCapacity]);
 
   const requiredBytes = useMemo(() => {
     if (!imageData) return 0;
 
-    let plainSize = 0;
-    if (mode === "text") {
-      plainSize = 1 + new TextEncoder().encode(message).length;
-    } else if (secretFile) {
-      plainSize =
-        1 +
-        2 +
-        new TextEncoder().encode(secretFile.name).length +
-        2 +
-        new TextEncoder().encode(secretFile.type || "application/octet-stream").length +
-        secretFile.size;
-    }
-
+    const plainSize = 1 + new TextEncoder().encode(message).length;
     const overhead = password.length > 0 ? ENCRYPTION_OVERHEAD : 0;
+
     return HEADER_LENGTH + overhead + plainSize;
-  }, [imageData, mode, message, secretFile, password]);
+  }, [imageData, message, password]);
 
   const usage = capacityBytes > 0 ? (requiredBytes / capacityBytes) * 100 : 0;
   const overCapacity = capacityBytes > 0 && requiredBytes > capacityBytes;
 
   const canEncode =
     !!imageData &&
+    !!plan &&
     !busy &&
     !overCapacity &&
-    (mode === "text" ? message.trim().length > 0 : secretFile !== null);
+    message.trim().length > 0;
 
   const handleReset = () => {
     setImageData(null);
     setImagePreview(null);
     setImageName("");
     setMessage("");
-    setSecretFile(null);
     setPassword("");
     setResult(null);
     setError(null);
     setHadTransparency(false);
     setShareError(null);
     setSharing(false);
+    setPlan(null);
+    setCoverBytes(null);
+    setJpegCapacity(0);
   };
 
   const handleEncode = async () => {
-    if (!imageData) {
+    if (!imageData || !plan) {
       setError("Upload a cover image first.");
       return;
     }
@@ -180,77 +184,89 @@ export default function HidePanel() {
     setShareError(null);
 
     try {
-      let plain: Uint8Array;
-
-      if (mode === "text") {
-        if (!message.trim()) {
-          throw new PryKryptError("EMPTY_SECRET", "Enter a secret message to hide.");
-        }
-        plain = serializePayload({ type: "text", text: message });
-      } else {
-        if (!secretFile) {
-          throw new PryKryptError("EMPTY_SECRET", "Choose a file to hide.");
-        }
-        if (secretFile.size > MAX_SECRET_FILE_BYTES) {
-          throw new PryKryptError(
-            "SECRET_TOO_LARGE",
-            `Secret files above ${formatBytes(MAX_SECRET_FILE_BYTES)} are not supported.`,
-          );
-        }
-        const bytes = new Uint8Array(await secretFile.arrayBuffer());
-        plain = serializePayload({
-          type: "file",
-          fileName: secretFile.name,
-          mimeType: secretFile.type || "application/octet-stream",
-          fileBytes: bytes,
-        });
+      if (!message.trim()) {
+        throw new PryKryptError("EMPTY_SECRET", "Enter a secret message to hide.");
       }
 
+      const plain = serializePayload({ type: "text", text: message });
+
       const encrypted = password.length > 0;
+
       if (encrypted && !isCryptoAvailable()) {
         throw new PryKryptError(
           "CRYPTO_UNAVAILABLE",
-          "Encryption is unavailable here. Serve the app over HTTPS or localhost.",
+          "Password protection is unavailable here. Use HTTPS or localhost.",
         );
       }
 
       const body = encrypted ? await encryptBytes(plain, password) : plain;
       const container = buildContainer(body, encrypted);
 
-      const capacity = getCapacityBytes(imageData.width, imageData.height);
-      if (container.length > capacity) {
-        throw new PryKryptError(
-          "CAPACITY_EXCEEDED",
-          `This image can hide ${formatBytes(capacity)}, but ${formatBytes(container.length)} is required. Use a larger cover image.`,
-        );
+      let outputBlob: Blob;
+      let outWidth = imageData.width;
+      let outHeight = imageData.height;
+
+      if (plan.method === "dct") {
+        if (!coverBytes) {
+          throw new PryKryptError("NO_COVER", "Cover image is missing.");
+        }
+
+        const { output } = await embedInJpeg(coverBytes, container);
+        const jpegBuffer = new ArrayBuffer(output.byteLength);
+        new Uint8Array(jpegBuffer).set(output);
+        outputBlob = new Blob([jpegBuffer], { type: "image/jpeg" });
+      } else {
+        const cap = getCapacityBytes(imageData.width, imageData.height);
+
+        if (container.length > cap) {
+          throw new PryKryptError(
+            "CAPACITY_EXCEEDED",
+            `This image can hide ${formatBytes(cap)}, but ${formatBytes(container.length)} is required.`,
+          );
+        }
+
+        const working = cloneImageData(imageData);
+        embedBytes(working, container);
+        outputBlob = await imageDataToPngBlob(working);
+        outWidth = working.width;
+        outHeight = working.height;
       }
 
-      const working = cloneImageData(imageData);
-      embedBytes(working, container);
-
-      const blob = await imageDataToPngBlob(working);
-
       let verified = false;
+
       try {
-        const check = await readImageData(blob);
-        const roundTrip = extractContainer(check);
-        verified =
-          roundTrip.body.length === body.length &&
-          roundTrip.body.every((value, index) => value === body[index]);
+        if (plan.method === "dct") {
+          const { body: readBody } = await extractFromJpeg(
+            new Uint8Array(await outputBlob.arrayBuffer()),
+          );
+
+          verified =
+            readBody.length === body.length &&
+            readBody.every((value, index) => value === body[index]);
+        } else {
+          const check = await readImageData(outputBlob);
+          const roundTrip = extractContainer(check);
+
+          verified =
+            roundTrip.body.length === body.length &&
+            roundTrip.body.every((value, index) => value === body[index]);
+        }
       } catch {
         verified = false;
       }
 
-      const file = new File([blob], "prykrypt-image.png", { type: "image/png" });
+      const fileName = `prykrypt-image.${plan.outputExtension}`;
+      const file = new File([outputBlob], fileName, { type: plan.outputMime });
 
       setResult({
-        url: URL.createObjectURL(blob),
+        url: URL.createObjectURL(outputBlob),
         file,
-        size: blob.size,
-        width: working.width,
-        height: working.height,
+        size: outputBlob.size,
+        width: outWidth,
+        height: outHeight,
         verified,
         encrypted,
+        outputExtension: plan.outputExtension,
       });
     } catch (cause) {
       setError(toMessage(cause, "Encoding failed."));
@@ -261,6 +277,7 @@ export default function HidePanel() {
 
   const handleShare = async () => {
     if (!result) return;
+
     setShareError(null);
     setSharing(true);
 
@@ -268,14 +285,11 @@ export default function HidePanel() {
       await navigator.share({
         files: [result.file],
         title: "PryKrypt — Your Secrets, Hidden in Pixels.",
-        text: "Open this PNG in PryKrypt to unlock the hidden secret. Keep it as the original PNG — converting it to JPEG destroys the payload.",
+        text: "Open this image in PryKrypt to reveal the hidden message.",
       });
     } catch (err) {
-      // The user cancelling the share sheet throws AbortError — that is not a failure.
       if (err instanceof Error && err.name !== "AbortError") {
-        setShareError(
-          "Sharing failed. Download the PNG and send it as a document (not as a photo).",
-        );
+        setShareError("Sharing failed. You can download the image instead.");
       }
     } finally {
       setSharing(false);
@@ -284,24 +298,24 @@ export default function HidePanel() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Header */}
       <Reveal>
         <header>
-          <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">Hide a Secret</h1>
+          <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+            Hide a Secret
+          </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Embed a message or file into the least-significant bits of an image. All processing runs
-            locally in your browser.
+            Hide a private message inside an image. Choose PNG or JPEG and add an optional
+            password. Everything stays on your device.
           </p>
         </header>
       </Reveal>
 
-      {/* Step 1 — cover image */}
       <Reveal>
         <section className="card p-4 sm:p-6">
           <StepHeader
             index={1}
             title="Cover image"
-            subtitle="PNG is recommended. The output is always a lossless PNG."
+            subtitle="Choose an image. Its format is detected automatically."
           />
 
           <div className="mt-4">
@@ -324,6 +338,7 @@ export default function HidePanel() {
                     <X size={14} />
                   </button>
                 </div>
+
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="truncate font-semibold text-slate-100">{imageName}</p>
                   <p className="mt-1 text-slate-400">
@@ -331,14 +346,18 @@ export default function HidePanel() {
                   </p>
                   <p className="mt-1 text-slate-400">
                     Capacity:{" "}
-                    <span className="font-semibold text-pry-300">{formatBytes(capacityBytes)}</span>
+                    <span className="font-semibold text-pry-300">
+                      {capacityBytes > 0 ? formatBytes(capacityBytes) : "calculating…"}
+                    </span>
                   </p>
+
                   {hadTransparency ? (
                     <p className="mt-2 text-xs leading-relaxed text-amber-300/90">
-                      Transparent pixels were composited onto black so the payload round-trips
-                      losslessly.
+                      Transparent pixels were composited onto black so the hidden message can be
+                      preserved.
                     </p>
                   ) : null}
+
                   <button
                     type="button"
                     className="btn-ghost mt-3 w-full sm:w-auto"
@@ -354,137 +373,119 @@ export default function HidePanel() {
               <ImageDropzone
                 onFile={handleImage}
                 title="Drop a cover image here"
-                hint="or tap to browse · PNG, WebP, GIF and BMP accepted · stays on your device"
+                hint="or tap to browse · PNG, JPEG, WebP, GIF, BMP accepted · stays on your device"
                 disabled={busy}
               />
             )}
           </div>
+
+          {plan ? (
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-pry-500/15 text-pry-300">
+                  {plan.method === "dct" ? <Lock size={14} /> : <Layers size={14} />}
+                </span>
+
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-200">
+                    {plan.inputFormat.toUpperCase()} image
+                    <span className="mx-1.5 text-slate-600">·</span>
+                    <span className="text-pry-300">
+                      {plan.method === "dct" ? "JPEG method" : "PNG method"}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                    {plan.reason}
+                  </p>
+                </div>
+              </div>
+
+              {plan.textOnly ? (
+                <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+                  <p className="flex items-start gap-2 text-xs leading-relaxed text-amber-100/90">
+                    <Info size={13} className="mt-0.5 shrink-0 text-amber-300" />
+                    <span>
+                      <strong className="text-amber-200">JPEG image selected.</strong> JPEG images
+                      have less space for hidden messages. Choose a PNG image if your message is
+                      too large.
+                    </span>
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       </Reveal>
 
-      {/* Step 2 — secret */}
       <Reveal>
         <section className="card p-4 sm:p-6">
-          <StepHeader index={2} title="Secret payload" subtitle="Hide a text message or any file." />
+          <StepHeader
+            index={2}
+            title="Secret message"
+            subtitle="Write the message you want to hide."
+          />
 
-          <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-ink-900/70 p-1">
-            {(["text", "file"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setMode(value)}
-                disabled={busy}
-                className={[
-                  "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition sm:text-sm",
-                  mode === value
-                    ? "bg-pry-600/30 text-pry-200"
-                    : "text-slate-400 hover:text-slate-200",
-                ].join(" ")}
-              >
-                {value === "text" ? (
-                  <>
-                    <KeyRound size={14} />
-                    Text
-                  </>
-                ) : (
-                  <>
-                    <ImagePlus size={14} />
-                    File
-                  </>
-                )}
-              </button>
-            ))}
+          <div className="mt-4">
+            <label className="label" htmlFor="secret-message">
+              Your message
+            </label>
+            <textarea
+              id="secret-message"
+              className="field min-h-[150px] resize-y"
+              placeholder="Type your secret message here…"
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              disabled={busy}
+              maxLength={200_000}
+            />
+            <p className="mt-1.5 text-xs text-slate-500">
+              {new TextEncoder().encode(message).length} bytes
+            </p>
           </div>
 
-          <div className="mt-4 space-y-4">
-            {mode === "text" ? (
-              <div>
-                <label className="label" htmlFor="secret-message">
-                  Secret message
-                </label>
-                <textarea
-                  id="secret-message"
-                  className="field min-h-[130px] resize-y sm:min-h-[150px]"
-                  placeholder="Type the message you want to hide…"
-                  value={message}
-                  onChange={(event) => setMessage(event.target.value)}
-                  disabled={busy}
-                  maxLength={200_000}
-                />
-                <p className="mt-1.5 text-xs text-slate-500">
-                  {new TextEncoder().encode(message).length} bytes
-                </p>
-              </div>
-            ) : (
-              <div>
-                <span className="label">Secret file</span>
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-4 py-3 text-sm transition hover:border-pry-500/50 hover:bg-pry-500/5 active:border-pry-400">
-                  <span className="min-w-0 truncate text-slate-300">
-                    {secretFile ? secretFile.name : "Choose any file to hide…"}
-                  </span>
-                  <span className="shrink-0 rounded-lg bg-pry-500/15 px-3 py-1 text-xs font-semibold text-pry-200">
-                    Browse
-                  </span>
-                  <input
-                    type="file"
-                    className="hidden"
-                    disabled={busy}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0] ?? null;
-                      setSecretFile(file);
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-                {secretFile ? (
-                  <p className="mt-1.5 text-xs text-slate-500">{formatBytes(secretFile.size)}</p>
-                ) : null}
-              </div>
-            )}
+          <div className="mt-5">
+            <label className="label" htmlFor="password">
+              Password <span className="normal-case text-slate-500">(optional)</span>
+            </label>
 
-            <div>
-              <label className="label" htmlFor="password">
-                Password <span className="normal-case text-slate-500">(optional)</span>
-              </label>
-              <div className="relative">
-                <Lock
-                  size={15}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
-                />
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  className="field pl-9 pr-20"
-                  placeholder="Leave blank to embed without encryption"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  disabled={busy}
-                  autoComplete="new-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-400 hover:text-slate-200"
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                With a password, the payload is encrypted with AES-256-GCM. Without one, the data is
-                hidden but <strong>not encrypted</strong>.
-              </p>
+            <div className="relative">
+              <Lock
+                size={15}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                className="field pl-9 pr-20"
+                placeholder="Create a password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={busy}
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-400 hover:text-slate-200"
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
             </div>
+
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              A password keeps your hidden message private. Without one, anyone with the image can
+              read it.
+            </p>
           </div>
         </section>
       </Reveal>
 
-      {/* Step 3 — encode */}
       <Reveal>
         <section className="card p-4 sm:p-6">
           <StepHeader
             index={3}
-            title="Embed & download"
-            subtitle="Capacity is validated before writing."
+            title="Hide your message"
+            subtitle="Check the available space and create your image."
           />
 
           {imageData ? (
@@ -495,12 +496,15 @@ export default function HidePanel() {
                 </span>
                 <span
                   className={
-                    overCapacity ? "shrink-0 font-semibold text-red-300" : "shrink-0 text-slate-400"
+                    overCapacity
+                      ? "shrink-0 font-semibold text-red-300"
+                      : "shrink-0 text-slate-400"
                   }
                 >
                   {formatPercent(usage)}
                 </span>
               </div>
+
               <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                 <div
                   className={[
@@ -512,9 +516,11 @@ export default function HidePanel() {
                   style={{ width: `${Math.min(100, Math.max(1, usage))}%` }}
                 />
               </div>
+
               {overCapacity ? (
                 <p className="text-xs text-red-300">
-                  Payload is too large for this image. Choose a bigger image or a smaller secret.
+                  Your message is too large for this image. Choose a larger image or shorten your
+                  message.
                 </p>
               ) : null}
             </div>
@@ -530,12 +536,12 @@ export default function HidePanel() {
               {busy ? (
                 <>
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                  Encoding…
+                  Processing…
                 </>
               ) : (
                 <>
                   <Lock size={16} />
-                  Hide secret in image
+                  Hide message in image
                 </>
               )}
             </button>
@@ -544,10 +550,10 @@ export default function HidePanel() {
               <a
                 className="btn-ghost w-full justify-center sm:w-auto"
                 href={result.url}
-                download="prykrypt-image.png"
+                download={result.file.name}
               >
                 <Download size={16} />
-                Download PNG
+                Download {result.outputExtension.toUpperCase()}
               </a>
             ) : null}
 
@@ -568,16 +574,12 @@ export default function HidePanel() {
             ) : null}
           </div>
 
-          {result ? (
-            <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
-              <Info size={13} className="mt-0.5 shrink-0" />
-              <span>
-                Always send this PNG{" "}
-                <strong className="text-slate-300">as a file or document</strong> — sharing it as a
-                photo in chat apps recompresses the image and destroys the hidden data. The Share
-                button does this automatically when your browser supports it.
-              </span>
-            </p>
+          {error ? (
+            <div className="mt-4">
+              <Alert tone="error" title="Could not hide message">
+                {error}
+              </Alert>
+            </div>
           ) : null}
 
           {shareError ? (
@@ -586,27 +588,61 @@ export default function HidePanel() {
             </div>
           ) : null}
 
-          {error ? (
-            <div className="mt-4">
-              <Alert tone="error" title="Could not encode">
-                {error}
+          {result ? (
+            <div className="mt-5 animate-fade-up space-y-4">
+              <Alert
+                tone={result.verified ? "success" : "warning"}
+                title={result.verified ? "Message hidden successfully" : "Verification failed"}
+              >
+                {result.verified
+                  ? `The hidden message was read back successfully from the generated ${result.outputExtension.toUpperCase()} image${
+                      result.encrypted ? " with password protection" : ""
+                    }.`
+                  : "The message was written, but the verification check could not confirm it. The image is still available below."}
               </Alert>
+
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-ink-900">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={result.url}
+                    alt="Generated PryKrypt image"
+                    className="h-40 w-full object-contain sm:h-44 sm:w-52"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1 text-sm text-slate-300">
+                  <p className="truncate font-semibold text-slate-100">{result.file.name}</p>
+                  <p className="mt-1 text-slate-400">
+                    {result.width} × {result.height} px · {formatBytes(result.size)}
+                  </p>
+
+                  <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                    {result.encrypted
+                      ? "A password is required to reveal this message."
+                      : "No password was set. Anyone with this image can reveal the message."}
+                  </p>
+
+                  <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-emerald-300/90">
+                    <ShieldCheck size={13} />
+                    Processed on your device
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+                <p className="flex items-start gap-2 text-xs leading-relaxed text-amber-100/90">
+                  <Info size={14} className="mt-0.5 shrink-0 text-amber-300" />
+                  <span>
+                    <strong className="text-amber-200">Keep the original image unchanged.</strong>{" "}
+                    Converting, editing, resizing, cropping, or recompressing the image may destroy
+                    the hidden message. Some messaging apps modify images when sending them as
+                    photos. Send it as a file or document to help preserve the original.
+                  </span>
+                </p>
+              </div>
             </div>
           ) : null}
-
-{result ? (
-  <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
-    <p className="flex items-start gap-2 text-xs leading-relaxed text-amber-100/90">
-      <Info size={14} className="mt-0.5 shrink-0 text-amber-300" />
-      <span>
-        <strong className="text-amber-200">Do not share this PNG through photo / image sharing.</strong>{" "}
-        WhatsApp, Telegram and iMessage recompress photos to JPEG, which destroys the hidden payload.
-        Download the file and attach it as a{" "}
-        <strong className="text-amber-200">document</strong>, or zip it before sending.
-      </span>
-    </p>
-  </div>
-) : null}
         </section>
       </Reveal>
     </div>
