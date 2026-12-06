@@ -5,8 +5,30 @@ import Reveal from "@/components/Reveal";
 export const metadata: Metadata = {
   title: "Privacy & Acceptable Use",
   description:
-    "PryKrypt runs entirely in your browser. Learn how your data is handled and read the acceptable-use and liability terms for this tool.",
+    "Read PryKrypt's privacy policy, data-handling practices, security limitations and acceptable-use terms. Images, messages and passwords are processed locally in your browser.",
   alternates: { canonical: "/privacy" },
+  openGraph: {
+    type: "article",
+    url: "/privacy",
+    title: "Privacy & Acceptable Use – PryKrypt",
+    description:
+      "Understand how PryKrypt handles your data, protects your privacy and processes PNG and JPEG images locally in your browser.",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "PryKrypt — Your Secrets, Hidden in Pixels.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Privacy & Acceptable Use – PryKrypt",
+    description:
+      "Learn about PryKrypt's privacy practices, security limitations and acceptable-use terms.",
+    images: ["/opengraph-image"],
+  },
 };
 
 export default function PrivacyPage() {
@@ -59,8 +81,8 @@ export default function PrivacyPage() {
             PryKrypt is provided <strong className="text-slate-200">as-is</strong>, without any
             warranty of any kind, express or implied. The author (Praveenkanth G) makes no guarantees
             regarding the confidentiality, integrity or availability of data encoded with this tool.
-            Cryptographic and steganographic protections depend on the browser, the platform, the
-            password chosen by the user, and the handling of the resulting PNG.
+Cryptographic and steganographic protections depend on the browser, the platform, the
+password chosen by the user, and the handling of the resulting image.
           </p>
         </section>
       </Reveal>

@@ -9,8 +9,29 @@ import {
   ShieldCheck,
   Upload,
 } from "lucide-react";
-
+import type { Metadata } from "next";
 import Reveal from "@/components/Reveal";
+
+export const metadata: Metadata = {
+  title: "Free Image Steganography Tool – Hide Text in Images",
+  description:
+    "Hide secret text inside PNG and JPEG images with PryKrypt, a free online image steganography tool. Add optional password encryption and process everything privately in your browser.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "Free Image Steganography Tool – PryKrypt",
+    description:
+      "Hide private messages inside PNG and JPEG images with optional password-based encryption. Free, private, and processed locally in your browser.",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Free Image Steganography Tool – PryKrypt",
+    description:
+      "Hide secret text inside PNG and JPEG images with optional password encryption. No uploads, no accounts, no servers.",
+  },
+};
 
 const FEATURES = [
   {

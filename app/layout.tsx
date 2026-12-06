@@ -1,3 +1,4 @@
+
 import type { Metadata, Viewport } from "next";
 
 import Footer from "@/components/Footer";
@@ -14,11 +15,11 @@ export const metadata: Metadata = {
     google: "RdYckMqKa8nAtaBuypwgtsEaYCK1PRXIiQVYlDh1mFs",
   },
   title: {
-    default: "PryKrypt — Your Secrets, Hidden in Pixels.",
-    template: "%s · PryKrypt",
+    default: "PryKrypt – Image Steganography Tool",
+    template: "%s | PryKrypt",
   },
   description:
-    "PryKrypt is a privacy-first image steganography tool. Hide encrypted text or files inside PNG pixels with optional AES-256-GCM protection — entirely in your browser, with no uploads and no server.",
+    "Hide secret text inside PNG and JPEG images with PryKrypt, a free, privacy-focused image steganography tool. Add optional password-based AES-256-GCM encryption. Everything runs locally in your browser.",
   applicationName: "PryKrypt",
   authors: [{ name: "Praveenkanth G", url: CREATOR_URL }],
   creator: "Praveenkanth G",
@@ -26,18 +27,15 @@ export const metadata: Metadata = {
   keywords: [
     "image steganography",
     "hide text in image",
-    "encrypted steganography",
-    "AES-256-GCM",
-    "LSB steganography",
-    "privacy tool",
-    "client-side encryption",
     "PNG steganography",
+    "JPEG steganography",
+    "image data hiding",
+    "AES-256-GCM encryption",
+    "password protected messages",
+    "browser-based privacy tool",
     "PryKrypt",
   ],
   category: "technology",
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: true,
     follow: true,
@@ -53,24 +51,24 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "PryKrypt",
-    title: "PryKrypt — Your Secrets, Hidden in Pixels.",
+    title: "PryKrypt – Your Secrets, Hidden in Pixels.",
     description:
-      "Hide encrypted text or files inside PNG pixels with optional AES-256-GCM protection. Runs entirely in your browser — no uploads, no accounts, no servers.",
+      "Hide secret text inside PNG and JPEG images with optional password-based encryption. Free, private, and processed locally in your browser.",
     locale: "en_US",
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "PryKrypt — Your Secrets, Hidden in Pixels.",
+        alt: "PryKrypt – Your Secrets, Hidden in Pixels.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PryKrypt — Your Secrets, Hidden in Pixels.",
+    title: "PryKrypt – Your Secrets, Hidden in Pixels.",
     description:
-      "Hide encrypted text or files inside PNG pixels with optional AES-256-GCM protection. Runs entirely in your browser.",
+      "Hide secret text inside PNG and JPEG images with optional password-based encryption. Everything runs locally in your browser.",
     images: ["/opengraph-image"],
   },
 };
@@ -86,12 +84,13 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "PryKrypt",
-  applicationCategory: "SecurityApplication",
-  applicationSubCategory: "Image Steganography",
+applicationCategory: "SecurityApplication",
+applicationSubCategory: "Image Steganography Tool",
+browserRequirements: "Requires a modern browser with JavaScript and Web Crypto API support.",
   operatingSystem: "Any modern web browser",
   url: SITE_URL,
   description:
-    "PryKrypt hides encrypted text or files inside the pixels of PNG images using LSB steganography with optional AES-256-GCM encryption. Runs entirely client-side.",
+    "A free, privacy-focused image steganography tool that hides secret text inside PNG and JPEG images with optional AES-256-GCM password encryption. All processing happens locally in the browser.",
   inLanguage: "en",
   isAccessibleForFree: true,
   creator: {
@@ -104,16 +103,22 @@ const jsonLd = {
     price: "0",
     priceCurrency: "USD",
   },
-  featureList: [
-    "Hide secret text or files inside PNG images",
-    "AES-256-GCM encryption with PBKDF2-SHA256 key derivation",
-    "LSB steganography across RGB channels",
-    "Fully client-side processing — no uploads",
-    "Round-trip verification of generated PNGs",
-  ],
+featureList: [
+  "Hide text messages inside PNG images using LSB steganography",
+  "Hide text messages inside JPEG images using DCT coefficients",
+  "Extract hidden text messages from supported PNG and JPEG images",
+  "Optional AES-256-GCM password-based encryption",
+  "PBKDF2-SHA256 password-based key derivation",
+  "Local browser processing without uploading image content",
+  "No account required",
+],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
       <body className="flex min-h-dvh flex-col font-sans">
@@ -123,7 +128,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <NavBar />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:px-6">
+          {children}
+        </main>
         <Footer />
       </body>
     </html>

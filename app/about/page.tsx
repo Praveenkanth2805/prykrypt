@@ -21,9 +21,24 @@ import iconWebp from "@/app/icon.png";
 
 export const metadata: Metadata = {
   title: "About",
-description:
-  "Learn how PryKrypt hides private messages inside PNG and JPEG images with optional password protection and local processing.",
-  alternates: { canonical: "/about" },
+  description:
+    "Learn how PryKrypt uses PNG LSB and JPEG DCT image steganography to hide private text messages, with optional AES-256-GCM password encryption and local browser processing.",
+  alternates: {
+    canonical: "/about",
+  },
+  openGraph: {
+    type: "article",
+    url: "/about",
+    title: "About PryKrypt – Image Steganography Technology",
+    description:
+      "Discover how PryKrypt hides private messages inside PNG and JPEG images using image steganography and optional password-based encryption.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "About PryKrypt – Image Steganography Technology",
+    description:
+      "Learn about PNG LSB, JPEG DCT, AES-256-GCM encryption and PryKrypt's privacy-first approach.",
+  },
 };
 
 const VALUES = [
@@ -337,15 +352,18 @@ export default function AboutPage() {
 
             <div>
               <h3 className="font-bold text-slate-200">Capacity and limits</h3>
-              <p className="mt-2">
-                Each pixel contributes 3 bits. An image of{" "}
-                <code className="text-slate-200">W × H</code> pixels provides
-                approximately{" "}
-                <code className="text-slate-200">(W × H × 3) / 8</code> bytes
-                before header and encryption overhead. A 1920 × 1080 image
-                provides approximately 760 KB. Cover images above 20 megapixels
-                are rejected to limit browser memory usage.
-              </p>
+<p className="mt-2">
+  For PNG images, each pixel contributes 3 bits through the RGB
+  channels. An image of{" "}
+  <code className="text-slate-200">W × H</code> pixels provides
+  approximately{" "}
+  <code className="text-slate-200">(W × H × 3) / 8</code> bytes
+  before header and encryption overhead. A 1920 × 1080 PNG image
+  provides approximately 760 KB of raw payload capacity.
+  JPEG capacity is calculated separately based on available DCT
+  coefficients and image compression settings. Cover images above
+  20 megapixels are rejected to limit browser memory usage.
+</p>
             </div>
           </div>
         </details>
