@@ -98,15 +98,15 @@ export default function NavBar() {
             {/* Center SVG Concave Cutout */}
             <svg
               width="124"
-              height="72"
-              viewBox="0 0 124 72"
+              height="74"
+              viewBox="0 0 124 74"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               className="h-full w-[124px] shrink-0"
               preserveAspectRatio="none"
             >
               <path
-                d="M0 0H12C24 0 30 6 34 17C39 30 48.5 39 62 39C75.5 39 85 30 90 17C94 6 100 0 112 0H124V72H0V0Z"
+                d="M0 0H12C24 0 30 6 34 17C39 30 48.5 39 62 39C75.5 39 85 30 90 17C94 6 100 0 112 0H124V74H0V0Z"
                 className="fill-ink-950/95"
               />
               <path
@@ -122,7 +122,7 @@ export default function NavBar() {
         </div>
 
         {/* Navigation Items */}
-        <div className="relative mx-auto flex h-[72px] max-w-lg items-center px-1">
+        <div className="relative mx-auto flex h-[74px] max-w-lg items-end px-1">
           {LINKS.map((link) => {
             const active = isActive(link.href);
             const Icon = link.icon;
@@ -131,33 +131,37 @@ export default function NavBar() {
               <Link
                 key={link.href}
                 href={link.href}
-                aria-label={link.label}
                 aria-current={active ? "page" : undefined}
                 className={[
-                  "relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center text-[10px] font-medium transition-colors duration-300",
+                  "relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end pb-2 text-[10px] font-medium transition-colors duration-300",
                   active
                     ? "text-pry-200"
                     : "text-slate-500 hover:text-slate-300",
                 ].join(" ")}
               >
-                {/* Active Circle seated INSIDE the curve pocket (not floating above) */}
+                {/* Active Circle seated inside the curve pocket */}
                 <span
                   className={[
                     "flex items-center justify-center rounded-full transition-all duration-400",
                     active
-                      ? "nav-active-orb h-11 w-11 -translate-y-2 bg-gradient-to-br from-pry-500 to-pry-700 text-white shadow-[0_6px_16px_rgba(124,58,237,0.4)] ring-1 ring-white/20"
-                      : "h-7 w-7 translate-y-0 text-slate-400",
+                      ? "nav-active-orb mb-1 h-10 w-10 -translate-y-2.5 bg-gradient-to-br from-pry-500 to-pry-700 text-white shadow-[0_6px_16px_rgba(124,58,237,0.4)] ring-1 ring-white/20"
+                      : "mb-1 h-7 w-7 translate-y-0 text-slate-400",
                   ].join(" ")}
                 >
-                  <Icon size={20} strokeWidth={active ? 2.3 : 1.8} />
+                  <Icon size={active ? 18 : 20} strokeWidth={active ? 2.3 : 1.8} />
                 </span>
 
-                {/* Label shown only for inactive items */}
-                {!active && (
-                  <span className="mt-1 truncate opacity-75">
-                    {link.label}
-                  </span>
-                )}
+                {/* Label shown for both active and inactive items */}
+                <span
+                  className={[
+                    "truncate transition-all duration-300",
+                    active
+                      ? "font-semibold text-pry-200 opacity-100"
+                      : "opacity-75",
+                  ].join(" ")}
+                >
+                  {link.label}
+                </span>
               </Link>
             );
           })}
@@ -176,13 +180,13 @@ export default function NavBar() {
 
         @keyframes orb-settle {
           0% {
-            transform: scale(0.75);
+            transform: translateY(0) scale(0.75);
           }
           60% {
-            transform: translateY(-8px) scale(1.06);
+            transform: translateY(-11px) scale(1.06);
           }
           100% {
-            transform: translateY(-8px) scale(1);
+            transform: translateY(-10px) scale(1);
           }
         }
 
