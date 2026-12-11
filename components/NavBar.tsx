@@ -82,9 +82,9 @@ export default function NavBar() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_25px_rgba(59,130,246,0.18)] md:hidden"
       >
-        {/* Sliding Concave Curved Bar Background */}
+        {/* Sliding Concave Curved Bar Background with Continuous Blue Border */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
             className="nav-curve-track flex h-full w-[200%]"
@@ -92,10 +92,10 @@ export default function NavBar() {
               transform: `translateX(calc(-50% + ${activeIndex * 10}% + 5%))`,
             }}
           >
-            {/* Left solid wing */}
-            <div className="h-full flex-1 border-t border-white/10 bg-ink-950/95 backdrop-blur-2xl" />
+            {/* Left solid wing with blue top border */}
+            <div className="h-full flex-1 border-t border-blue-500/50 bg-ink-950/95 backdrop-blur-2xl" />
 
-            {/* Center SVG Concave Cutout */}
+            {/* Center SVG Concave Cutout with matching blue border */}
             <svg
               width="124"
               height="74"
@@ -111,13 +111,13 @@ export default function NavBar() {
               />
               <path
                 d="M0 0.5H12C24 0.5 30 6.5 34 17.5C39 30.5 48.5 39.5 62 39.5C75.5 39.5 85 30.5 90 17.5C94 6.5 100 0.5 112 0.5H124"
-                stroke="rgba(255, 255, 255, 0.1)"
-                strokeWidth="1"
+                stroke="rgba(59, 130, 246, 0.5)"
+                strokeWidth="1.2"
               />
             </svg>
 
-            {/* Right solid wing */}
-            <div className="h-full flex-1 border-t border-white/10 bg-ink-950/95 backdrop-blur-2xl" />
+            {/* Right solid wing with blue top border */}
+            <div className="h-full flex-1 border-t border-blue-500/50 bg-ink-950/95 backdrop-blur-2xl" />
           </div>
         </div>
 
@@ -144,7 +144,7 @@ export default function NavBar() {
                   className={[
                     "flex items-center justify-center rounded-full transition-all duration-400",
                     active
-                      ? "nav-active-orb mb-1 h-10 w-10 -translate-y-2.5 bg-gradient-to-br from-pry-500 to-pry-700 text-white shadow-[0_6px_16px_rgba(124,58,237,0.4)] ring-1 ring-white/20"
+                      ? "nav-active-orb mb-1 h-10 w-10 -translate-y-2.5 bg-gradient-to-br from-pry-500 to-pry-700 text-white shadow-[0_6px_16px_rgba(124,58,237,0.4)] ring-1 ring-blue-400/50"
                       : "mb-1 h-7 w-7 translate-y-0 text-slate-400",
                   ].join(" ")}
                 >
